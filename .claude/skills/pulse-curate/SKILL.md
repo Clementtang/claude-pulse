@@ -95,16 +95,18 @@ Anthropic / Claude 動態追蹤。搜尋最新消息，比對已知項目，只�
 
 **下列 11 組查詢（四層 10 組＋具名公司 1 組）每輪全部執行，不因 candidates 為空或前幾組結果稀少而提前收工。** 這是硬下限。搜尋結果薄正是漏收的高風險時段，此時更要跑完。2026-10-12 改用 Sonnet 5.5 的首輪只跑 3 組就判定「沒有新動態」（Opus 時期每輪 8–10 組），所以下限必須可稽核：步驟 9 的摘要行要寫 `searches=<實際執行組數>`，報告要逐組列出查詢詞與結果中可用的新事件數。未滿 11 組不得輸出「沒有新動態」，應先補跑。
 
+**搜尋模式（2026-11-30 起實驗）：** 標 `[extended]` 的三組用 `mode: "extended"`，其餘用 `"standard"`。同一查詢實測，standard 多回 2025、2026-02 的舊文與 tag 頁；extended 回當月新聞，人事查詢還多找到 log 漏收的離職消息。追加搜尋一律用 standard。逐組查詢清單要標出每組用的模式。實驗期一週（至 12-07），之後依事件數與 Console 花費決定去留。
+
 **第一層 — 官方來源**
 
-- `Anthropic Claude news [month] [year]`
+- `Anthropic Claude news [month] [year]` `[extended]`
 - `Claude Code latest version [month] [year]`
 - `Anthropic announcements [recent dates] [year]`
 
 **第二層 — 科技媒體**
 
 - `Anthropic Claude site:techcrunch.com OR site:9to5mac.com OR site:theverge.com [month] [year]`
-- `Anthropic Claude site:fortune.com OR site:bloomberg.com OR site:reuters.com [month] [year]`
+- `Anthropic Claude site:fortune.com OR site:bloomberg.com OR site:reuters.com [month] [year]` `[extended]`
 - `Anthropic Claude site:axios.com OR site:wsj.com OR site:cnbc.com [month] [year]`
 
 **第三層 — 市場與社群**
@@ -114,7 +116,7 @@ Anthropic / Claude 動態追蹤。搜尋最新消息，比對已知項目，只�
 
 **第四層 — 人事與員工動態**（2026-11-05 起）
 
-- `Anthropic leaves OR departs OR joins OR hires OR resigns [month] [year]`
+- `Anthropic leaves OR departs OR joins OR hires OR resigns [month] [year]` `[extended]`
 - `"Boris Cherny" OR "Mike Krieger" OR "Claude Code team" Anthropic [recent dates] [year]`
 
 **為何要這一層：** 員工離職、跳槽、重要招募多半由當事人先在 X 個人帳號宣布，Anthropic 官方不發文。`x_accounts` collector 自 2026-08-24 Nitter 鏡像下線後每輪 0 筆，第一至三層的泛用查詢又只回 SEO 站與舊聞，於是 Thariq Shihipar（10-24 離職）與 Cat Wu（11-05 宣布加入 OpenAI）兩則都連續漏收十多天，直到使用者發現才補。人事查詢第一頁就命中，泛用查詢完全沒出現。命中後的 X 貼文用 `https://api.fxtwitter.com/<handle>/status/<id>` 以 WebFetch 驗證（取 `created_at` 當 time），log 的 `url` 填原始 `x.com` 網址。人事新聞依來源規則標 `industry`。

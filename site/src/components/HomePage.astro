@@ -1,4 +1,5 @@
 ---
+import { inlineJson } from "../lib/inline-json.js";
 import Base from "../layouts/Base.astro";
 import Timeline from "./Timeline.astro";
 import Footer from "./Footer.astro";
@@ -74,7 +75,7 @@ const jsonLd = {
   htmlLang={t.htmlLang}
   locale={locale}
 >
-  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <script type="application/ld+json" set:html={inlineJson(jsonLd)} />
 
   <header class="header">
     <div class="header-inner">
@@ -199,7 +200,7 @@ const jsonLd = {
 <script
   type="application/json"
   id="pulse-home-config"
-  set:html={JSON.stringify({
+  set:html={inlineJson({
     currentLocale: locale,
     supportedLocales: SUPPORTED_LOCALES,
     relativeStrings: t.relative,

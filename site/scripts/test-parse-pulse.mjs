@@ -11,6 +11,7 @@ import {
   getMonthWeekSummaries,
   getMonthAnchorWeekMap,
 } from "../src/lib/parse-pulse.js";
+import { inlineJson } from "../src/lib/inline-json.js";
 
 describe("weekOfMonth", () => {
   it("maps calendar days 1–7 to w1 through 29–31 to w5", () => {
@@ -87,5 +88,14 @@ describe("month helpers against live log", () => {
       a2: "w1",
       a3: "w4",
     });
+  });
+});
+
+describe("inlineJson", () => {
+  it("keeps markup in a value from closing the script block", () => {
+    const value = { headline: "</script><script>alert(1)</script>" };
+    const output = inlineJson(value);
+    assert.ok(!output.includes("<"));
+    assert.deepEqual(JSON.parse(output), value);
   });
 });

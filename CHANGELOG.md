@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### Security
+
+- 排程 curate 改由 `curate/run.py` 執行。AI 在 macOS 沙箱裡編輯一次性副本，讀不到家目錄，也碰不到 git 與 token；commit 與 push 由腳本檢查後執行
+- 內嵌 JSON 改用 `inlineJson()` 跳脫 `<`。先前摘要若含 `</script>`，會在網站上被當成 HTML 執行
+
 ## [2026-08-02] — Site 效能與結構（週 archive、Astro 7）
 
 ### Added

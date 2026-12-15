@@ -1,4 +1,5 @@
 ---
+import { inlineJson } from "../lib/inline-json.js";
 import Base from "../layouts/Base.astro";
 import Timeline from "./Timeline.astro";
 import Footer from "./Footer.astro";
@@ -93,7 +94,7 @@ const jsonLd = {
   locale={locale}
   path={archivePath}
 >
-  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <script type="application/ld+json" set:html={inlineJson(jsonLd)} />
 
   <header class="header">
     <div class="header-inner">

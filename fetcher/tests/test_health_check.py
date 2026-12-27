@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 
 from src import health_check
+from src.main import get_collectors
 
 
 @pytest.fixture
@@ -191,7 +192,7 @@ def test_should_keep_exit_code_zero_when_only_unproductive(tmp_path, monkeypatch
     state_path = tmp_path / "state.json"
     state_path.write_text(
         json.dumps(
-            {"x_accounts": _alive(last_run_with_new=(now - timedelta(days=9)).isoformat())}
+            {"github_releases": _alive(last_run_with_new=(now - timedelta(days=9)).isoformat())}
         )
     )
     monkeypatch.setattr(health_check, "STATE_PATH", state_path)
@@ -200,3 +201,28 @@ def test_should_keep_exit_code_zero_when_only_unproductive(tmp_path, monkeypatch
         assert health_check.check() == 0
         assert notify.called
         assert "yielding nothing" in notify.call_args[0][0]
+
+
+def test_should_not_alert_when_retired_collector_is_stale(tmp_path, monkeypatch) -> None:
+    """A retired collector keeps its state entry but never runs again."""
+    long_ago = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    state_path = tmp_path / "state.json"
+    state_path.write_text(
+        json.dumps(
+            {
+                "github_releases": _alive(last_run_with_new=datetime.now(timezone.utc).isoformat()),
+                "x_accounts": {"last_checked": long_ago, "last_run_with_new": long_ago},
+            }
+        )
+    )
+    monkeypatch.setattr(health_check, "STATE_PATH", state_path)
+
+    with patch.object(health_check, "mac_notify") as notify:
+        assert health_check.check() == 0
+        assert not notify.called
+
+
+def test_should_not_run_retired_collectors() -> None:
+    active = {collector.name for collector in get_collectors()}
+
+    assert active.isdisjoint(health_check.RETIRED)

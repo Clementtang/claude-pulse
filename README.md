@@ -11,7 +11,7 @@ Anthropic / Claude 動態追蹤站。
 ## 架構快覽
 
 ```
-T1 sources (GitHub releases / status.claude.com / anthropic.com sitemap / X via Nitter)
+T1 sources (GitHub releases / status.claude.com / anthropic.com sitemap)
   → fetcher (Python, 4h cadence via LaunchAgent)
   → data/candidates.json
   → /pulse-curate（interactive 或 auto）

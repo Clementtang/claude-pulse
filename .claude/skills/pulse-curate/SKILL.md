@@ -88,7 +88,7 @@ Anthropic / Claude 動態追蹤。搜尋最新消息，比對已知項目，只�
 
 - Read `data/candidates.json`
 - 取 `published_at` 在最近 14 天內、且 URL 不在步驟 1 既有 URL set 的項目。不要用「log 最新日期」當下限：別輪先收了較新的事件，較早發布的候選就會永遠被濾掉（2026-11 v2.1.319–322 因此擱置一週）
-- 依 source 分類：github.com（release）、status.claude.com（incident）、anthropic.com（sitemap）、x.com（@ClaudeDevs / @AnthropicAI / @claudeai 貼文，經 Nitter RSS）
+- 依 source 分類：github.com（release）、status.claude.com（incident）、anthropic.com（sitemap）。x.com 自 2026-12-27 起不再由 fetcher 供給（見注意事項 8）
 
 **補位責任：** 若 `data/candidates.json` 不存在（cloud routine 一律如此，`data/` 不進 git）或 mtime > 6h（fetcher 可能未跑），fallback 自抓 atom：
 
@@ -126,7 +126,7 @@ Anthropic / Claude 動態追蹤。搜尋最新消息，比對已知項目，只�
 - `Anthropic leaves OR departs OR joins OR hires OR resigns [month] [year]` `[extended]`
 - `"Boris Cherny" OR "Mike Krieger" OR "Claude Code team" Anthropic [recent dates] [year]`
 
-**為何要這一層：** 員工離職、跳槽、重要招募多半由當事人先在 X 個人帳號宣布，Anthropic 官方不發文。`x_accounts` collector 自 2026-08-24 Nitter 鏡像下線後每輪 0 筆，第一至三層的泛用查詢又只回 SEO 站與舊聞，於是 Thariq Shihipar（10-24 離職）與 Cat Wu（11-05 宣布加入 OpenAI）兩則都連續漏收十多天，直到使用者發現才補。人事查詢第一頁就命中，泛用查詢完全沒出現。命中後的 X 貼文用 `https://api.fxtwitter.com/<handle>/status/<id>` 以 WebFetch 驗證（取 `created_at` 當 time），log 的 `url` 填原始 `x.com` 網址。人事新聞依來源規則標 `industry`。
+**為何要這一層：** 員工離職、跳槽、重要招募多半由當事人先在 X 個人帳號宣布，Anthropic 官方不發文。`x_accounts` collector 自 2026-08-24 Nitter 鏡像下線後每輪 0 筆（2026-12-27 已停用），第一至三層的泛用查詢又只回 SEO 站與舊聞，於是 Thariq Shihipar（10-24 離職）與 Cat Wu（11-05 宣布加入 OpenAI）兩則都連續漏收十多天，直到使用者發現才補。人事查詢第一頁就命中，泛用查詢完全沒出現。命中後的 X 貼文用 `https://api.fxtwitter.com/<handle>/status/<id>` 以 WebFetch 驗證（取 `created_at` 當 time），log 的 `url` 填原始 `x.com` 網址。人事新聞依來源規則標 `industry`。
 
 **具名公司觸發詞**（補通用搜尋詞抓不到的）：
 
@@ -324,7 +324,7 @@ GitHub Actions ~1 分鐘觸發 CF Pages + GH Pages redirect deploy。
 5. **commit-only-when-something-to-write**：無新動態時跳過 commit，不寫空 commit
 6. **summary 內的 `|` 必須跳脫為 `\|`** — 未跳脫會把 markdown 表格欄位切歪（source 位移進 url 欄，網站渲染出相對連結 `/github.com` 之類的壞頁）。build 前的 `site/scripts/validate-log.mjs` 會擋下這類列（含 url 非 https、category 不在 enum、未來日期），本地可先跑 `cd site && node scripts/validate-log.mjs` 自查
 7. **X 帳號掃描預設用 search URL、profile timeline 當備援** — `x.com/<handle>` 的 timeline 常因 lazy-load / anti-bot 卡住不渲染（articles = 0、body 只有 profile header）。改用 `https://x.com/search?q=from%3A<handle>%20since%3A<YYYY-MM-DD>&src=typed_query&f=live` 直接命中搜尋結果頁，是另一條 render path、穩定許多。掃帳號預設順序：search URL → profile timeline → 放棄這輪 X scan 並告知使用者
-8. **X 貼文主要由 fetcher 的 `x_accounts` collector 供給（2026-07-17 起）** — 走 Nitter RSS 鏡像，`data/candidates.json` 內 `source = x.com` 的項目即是。collector 只收 top-level 貼文，**thread 內文與轉推會被濾掉**，所以候選只有串頭；要寫 summary 需 WebFetch 該 URL 讀完整串。若某輪 log 出現 `all mirrors failed for @<handle>` 代表 Nitter 全掛，該輪 X 覆蓋不完整，需互動補掃
+8. **fetcher 不再供給 X 貼文（2026-12-27 停用 `x_accounts` collector）** — Nitter 鏡像 2026-08-24 全數下線，之後每輪都是 0 筆。X 覆蓋改靠搜尋與互動補掃；已知貼文 URL 時，用 `https://api.fxtwitter.com/<handle>/status/<id>` 讀內容
 9. **X 搜尋頁的 `get_page_text` 一次只回傳一個 `<article>`** — 讀到一則**不等於**只有一則。連續呼叫可取得後續貼文；要斷言「官方沒發布過某公告」，單則樣本不構成證據。空結果會明確渲染成 `No results for "<query>"`，那才是真的沒有。2026-07-16 曾因此誤告使用者「官方沒發布 rate limit 重置」，實際上有且瀏覽數 230 萬
 10. **判定「無此公告」前先 grep log** — 同類事件常有前例可佐證模式（rate limit 重置 2026-07-09 已發生過一次，log 早有紀錄）。log 本身就是最便宜的查證來源
 11. **寫入前重跑一次 URL 去重，不能只靠步驟 1 的 baseline** — LaunchAgent auto 每週 39 次，互動 session 期間極可能有一輪落地。2026-07-17 就發生：互動查證期間 auto 收了同一筆 `/code-review` 公告，依開場 baseline 寫入即產生重複列（validate-log 不擋重複 URL，parser 會給兩列不同 `#N` key）。長時間 session 在寫入前重跑 `grep -c "<status-id>" claude_pulse_log.md`

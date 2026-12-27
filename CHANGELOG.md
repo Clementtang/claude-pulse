@@ -5,6 +5,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- 停用 fetcher 的 X 收集器。Nitter 鏡像 2026-08-24 全數下線後每輪都是 0 筆，錯誤訊息還會蓋過真正的問題；程式與測試保留，有新來源時可恢復
+
 ### Security
 
 - 排程 curate 改由 `curate/run.py` 執行。AI 在 macOS 沙箱裡編輯一次性副本，讀不到家目錄，也碰不到 git 與 token；commit 與 push 由腳本檢查後執行

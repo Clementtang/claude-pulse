@@ -25,7 +25,7 @@ uv run python -m src.main
 ## 資料流
 
 ```
-T1 sources (GitHub releases / status.claude.com / anthropic.com / X via Nitter)
+T1 sources (GitHub releases / status.claude.com / anthropic.com)
   → collectors → dedup → candidates.json（近 60 天）
   → 過舊進 candidates-archive.json
   → incident_tracking prune

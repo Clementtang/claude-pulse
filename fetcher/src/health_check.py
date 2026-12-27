@@ -50,6 +50,10 @@ PRODUCTIVITY_THRESHOLD = {
     "x_accounts": timedelta(days=5),  # 6 active handles; quiet 5d is odd
 }
 
+# Collectors main.py no longer runs. Their state.json entry is kept (it holds
+# the watermark needed to resume), so without this they would alert as STALE.
+RETIRED = frozenset({"x_accounts"})
+
 
 def mac_notify(title: str, message: str) -> None:
     """Display a macOS notification. Silently skips on non-mac."""
@@ -83,6 +87,8 @@ def check() -> int:
         print(f"ERROR: state.json corrupt: {e}")
         mac_notify("Claude Pulse Fetcher", "state.json corrupt.")
         return 1
+
+    state = {name: entry for name, entry in state.items() if name not in RETIRED}
 
     now = datetime.now(timezone.utc)
     stale_collectors: list[str] = []

@@ -4,7 +4,6 @@ import json
 import logging
 import sys
 from datetime import datetime, timezone
-from pathlib import Path
 
 from src.collectors.anthropic_news import AnthropicNewsCollector
 from src.collectors.base import Collector
@@ -13,10 +12,10 @@ from src.collectors.github_releases import GitHubReleasesCollector
 from src.dedup import dedup, filter_already_seen
 from src.incident_watcher import TRACKING_KEY, IncidentWatcher
 from src.models import Article
+from src.paths import DATA_DIR
 from src.prune import append_archive, prune_incident_tracking, split_candidates
 from src.state import State
 
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
 STATE_PATH = DATA_DIR / "state.json"
 CANDIDATES_PATH = DATA_DIR / "candidates.json"
 CANDIDATES_ARCHIVE_PATH = DATA_DIR / "candidates-archive.json"

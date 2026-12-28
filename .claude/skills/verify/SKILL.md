@@ -13,10 +13,10 @@ description: 端到端確認 Claude Pulse 的程式改動真的可用：測試�
 | 只有新聞內容（log、`summaries-*.json`） | 1          |
 | 網站 `site/`                            | 1、4       |
 | 收集器 `fetcher/`                       | 2          |
-| 排程 `curate/` 或 pulse-curate skill    | 3          |
+| 排程 `curate/`、`scripts/` 或 pulse-curate skill | 3          |
 | 已合併到 main                           | 5          |
 
-在 `~/claude-pulse` 以外的 worktree 改程式。那個資料夾是排程實際執行的位置，切換分支或留下改到一半的檔案會讓排程停擺。
+在 `~/claude-pulse` 以外的 worktree 改程式。排程的程式在 `~/.local/share/claude-pulse/current`，但新聞資料與 git 紀錄仍用那個資料夾，切換分支會讓它停止更新。
 
 改動 `curate/`、`fetcher/`、排程、部署或頁面輸出時，先對照 `docs/threat-model.md` 的「不能破壞的規則」。
 
@@ -51,6 +51,7 @@ uv run python -m src.health_check
 
 ```bash
 python3 -m unittest discover -s curate
+python3 -m unittest discover -s scripts
 ```
 
 單元測試用假的 AI，不測沙箱與提示詞。改到這些部分時，還要完整試跑一輪：
@@ -94,4 +95,4 @@ node .claude/skills/verify/check-production.mjs
 1. `Cloudflare Pages` 要是 `completed success`
 2. 腳本要全部 PASS。它拿 `origin/main` 最新一筆新聞比對線上內容，剛合併時可能還沒部署完，等一分鐘再跑
 3. 腳本通過不代表這次改的功能已上線。改到網站時，用瀏覽器打開 https://claude-pulse.chatbot.tw/zh-TW/ 確認看得到
-4. 改到 `fetcher/` 或 `curate/` 時，部署不等於生效：排程讀的是 `~/claude-pulse` 的檔案。確認它在 main 且沒有未提交的改動，再 `git pull --ff-only`，等下一輪後看 `~/.claude/logs/pulse-fetcher-err.log` 或 `pulse-curate-out.log`（前者雖然叫 err，內容是一般紀錄）
+4. 改到 `fetcher/` 或 `curate/` 時，部署不等於生效：排程執行的是已安裝的副本。請使用者執行 `python3 ~/.local/share/claude-pulse/current/scripts/update_runner.py`，看過差異後同意安裝，不要代替使用者同意。等下一輪後看 `~/.claude/logs/pulse-fetcher-err.log` 或 `pulse-curate-out.log`（前者雖然叫 err，內容是一般紀錄）

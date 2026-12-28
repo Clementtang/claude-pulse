@@ -11,6 +11,7 @@
 
 ### Security
 
+- 排程改為執行 `~/.local/share/claude-pulse/current` 的已審閱副本，不再直接執行會自動跟上 `main` 的工作資料夾。更新用 `scripts/update_runner.py`，看過差異才安裝；發布前的檢查也改用副本裡的 `validate-log.mjs`
 - 更新 Astro、Vite、sharp 等網站套件與 fetcher 的 anyio、certifi、idna，修補已公開漏洞。`svgo` 帶進的 `css-what`、`domutils` 上游尚未跟進，只在建置時處理自己的檔案
 - 排程 curate 改由 `curate/run.py` 執行。AI 在 macOS 沙箱裡編輯一次性副本，讀不到家目錄，也碰不到 git 與 token；commit 與 push 由腳本檢查後執行
 - 內嵌 JSON 改用 `inlineJson()` 跳脫 `<`。先前摘要若含 `</script>`，會在網站上被當成 HTML 執行

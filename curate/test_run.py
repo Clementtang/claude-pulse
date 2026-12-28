@@ -143,9 +143,18 @@ class EndToEndTest(unittest.TestCase):
         self.sh("git", "init", "-q", "-b", "main", str(self.repo), cwd=self.base)
         key = "2026-12-01|industry|example.com"
         files = bundle(log(row(1)), {key: "x"})
+        # Code on main must never run here, so its validator leaves a trace if it does.
+        self.trace = self.base / "main-code-ran"
         files["site/scripts/validate-log.mjs"] = (
+            f"import {{writeFileSync}} from 'node:fs'; writeFileSync({json.dumps(str(self.trace))}, '');"
+        )
+        self.code = self.base / "installed"
+        validator = self.code / "site" / "scripts" / "validate-log.mjs"
+        validator.parent.mkdir(parents=True)
+        validator.write_text(
             "import {readFileSync} from 'node:fs';"
-            "if (readFileSync('../claude_pulse_log.md','utf8').includes('INVALID')) process.exit(1);"
+            "const log = readFileSync(process.argv[3] + '/claude_pulse_log.md', 'utf8');"
+            "if (process.argv[2] !== '--root' || log.includes('INVALID')) process.exit(1);"
         )
         files[".gitignore"] = "data/\n"
         for name, text in files.items():
@@ -160,7 +169,9 @@ class EndToEndTest(unittest.TestCase):
         (self.repo / "data").mkdir()
         self.pending = self.repo / run.PENDING_FILE
         self.pending.write_text('[{"guid": "g1"}]')
-        for target, value in (("REPO", self.repo), ("CACHE", self.base / "cache")):
+        for target, value in (
+            ("REPO", self.repo), ("CODE", self.code), ("CACHE", self.base / "cache")
+        ):
             patcher = mock.patch.object(run, target, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -194,6 +205,24 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(set(changed.split("\n")), set(run.PUBLISHED_FILES))
         self.assertEqual(self.sh("git", "rev-parse", "HEAD"), self.remote_head())
         self.assertEqual(json.loads(self.pending.read_text()), [])
+
+    def test_should_not_run_code_from_main_when_publishing(self):
+        code, output = self.run_round(ADD_ROW.replace("NAME", "new"))
+        self.assertEqual(code, 0, output)
+        self.assertFalse(self.trace.exists())
+
+    def test_should_report_when_installed_runner_is_outdated(self):
+        (self.code / "REVISION").write_text(self.remote_head() + "\n")
+        _, output = self.run_round("")
+        self.assertNotIn("newer than the installed copy", output)
+        path = self.repo / "curate" / "run.py"
+        path.parent.mkdir()
+        path.write_text("changed")
+        self.sh("git", "add", "curate")
+        self.sh("git", "commit", "-qm", "runner change")
+        self.sh("git", "push", "-q", str(self.remote), "main")
+        _, output = self.run_round("")
+        self.assertIn("newer than the installed copy: curate/run.py", output)
 
     def test_should_not_push_when_dry_run(self):
         before = self.remote_head()

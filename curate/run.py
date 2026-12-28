@@ -6,7 +6,8 @@ script then takes back a fixed list of data files, checks them, and does the
 commit and push itself.
 
 Rule to keep: nothing the sandboxed session can write may ever be executed,
-sourced or loaded outside the sandbox. Workspace files are data.
+sourced or loaded outside the sandbox. Workspace files are data. The same goes
+for anything fetched from main: only code next to this file may run.
 """
 
 from __future__ import annotations
@@ -27,7 +28,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HOME = Path.home()
-REPO = Path(__file__).resolve().parent.parent
+# The code this process may execute. Scheduled runs use an installed, reviewed copy
+# (scripts/update_runner.py); REPO is only a source of git objects and data.
+CODE = Path(__file__).resolve().parent.parent
+REPO = Path(os.environ.get("CLAUDE_PULSE_REPO") or CODE)
 CACHE = HOME / "Library" / "Caches" / "claude-pulse-curate"
 # Keep this path short (33 characters worked, 38 did not): Claude Code otherwise falls
 # back to /tmp/claude-<uid>, which is shared with other sessions and denied below.
@@ -304,10 +308,10 @@ def show(commit: str, name: str) -> str:
 
 
 def validate(checkout: Path) -> None:
-    """Run the validator that belongs to the trusted checkout, never the workspace's."""
+    """Check the files with our own validator, never the one in the workspace or on main."""
     result = subprocess.run(
-        ["node", "scripts/validate-log.mjs"],
-        cwd=checkout / "site", env=base_env(), capture_output=True, text=True, timeout=120,
+        ["node", str(CODE / "site" / "scripts" / "validate-log.mjs"), "--root", str(checkout)],
+        cwd=CODE, env=base_env(), capture_output=True, text=True, timeout=120,
     )
     if result.returncode != 0:
         raise PublishError(f"validate-log failed: {result.stderr.strip()[:1500]}")
@@ -349,6 +353,20 @@ def update_local_main() -> None:
     result = git("merge", "--ff-only", "--quiet", "refs/remotes/origin/main", cwd=REPO, check=False)
     if result.returncode:
         print(f"local main not updated: {result.stderr.strip()[:300]}", file=sys.stderr)
+
+
+def report_outdated_runner() -> None:
+    """Say so in the log when main has runner code that nobody has installed yet."""
+    revision = CODE / "REVISION"
+    if not revision.is_file():
+        return  # running from a checkout
+    paths = ("with-op.sh", "curate", "fetcher", "site/scripts/validate-log.mjs")
+    changed = git(
+        "diff", "--name-only", revision.read_text().strip(), "refs/remotes/origin/main",
+        "--", *paths, cwd=REPO, check=False,
+    ).stdout.split()
+    if changed:
+        print(f"runner code on main is newer than the installed copy: {', '.join(changed)}")
 
 
 def settle_pending(workspace: Path, seeded: list[dict]) -> None:
@@ -400,6 +418,7 @@ def notify(message: str, url: str | None = None) -> None:
 def curate(args: argparse.Namespace) -> None:
     push = not args.dry_run
     seed = fetch_main(args.remote)
+    report_outdated_runner()
     seeded_pending = read_pending()
     workspace = prepare_workspace(seed)
     report = run_claude(workspace, args.claude)

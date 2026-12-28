@@ -9,8 +9,9 @@
     <array>
         <string>/opt/homebrew/bin/uv</string>
         <string>run</string>
+        <string>--no-sync</string>
         <string>--directory</string>
-        <string>/Users/clementtang/claude-pulse/fetcher</string>
+        <string>/Users/clementtang/.local/share/claude-pulse/current/fetcher</string>
         <string>python</string>
         <string>-m</string>
         <string>src.main</string>
@@ -55,7 +56,14 @@
     <string>/Users/clementtang/.claude/logs/pulse-fetcher-err.log</string>
 
     <key>WorkingDirectory</key>
-    <string>/Users/clementtang/claude-pulse/fetcher</string>
+    <string>/Users/clementtang/.local/share/claude-pulse/current/fetcher</string>
+
+    <!-- Code comes from the reviewed copy above; data stays in the checkout. -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>CLAUDE_PULSE_REPO</key>
+        <string>/Users/clementtang/claude-pulse</string>
+    </dict>
 
     <key>RunAtLoad</key>
     <false/>

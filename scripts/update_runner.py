@@ -103,7 +103,7 @@ def install(target: str, runner: Path) -> Path:
 def prune(runner: Path, keep: set[Path]) -> None:
     """Keep the new release and the one it replaced, for going back."""
     for path in (runner / "releases").iterdir():
-        if path not in keep:
+        if path.resolve() not in keep:
             shutil.rmtree(path)
 
 

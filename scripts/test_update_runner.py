@@ -122,6 +122,12 @@ class UpdateRunnerTest(unittest.TestCase):
         revisions = {(path / "REVISION").read_text().strip() for path in releases}
         self.assertEqual(revisions, set(commits[1:]))
 
+    def test_should_not_prune_new_release_when_path_has_a_symlink(self):
+        (self.base / "real").mkdir()
+        self.runner.symlink_to(self.base / "real")
+        self.update("--approve", self.first)
+        self.assertEqual(self.installed(), "v1\n")
+
     def test_should_pick_up_edited_op_env_when_reinstalling(self):
         self.update("--approve", self.first)
         (self.repo / "op.env").write_text("X=2")

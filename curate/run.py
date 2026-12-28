@@ -38,9 +38,6 @@ CACHE = HOME / "Library" / "Caches" / "claude-pulse-curate"
 SANDBOX_TMP = HOME / ".cache" / "pulse"
 REMOTE = "https://github.com/Clementtang/claude-pulse.git"
 COMMIT_URL = "https://github.com/Clementtang/claude-pulse/commit/"
-FIRECRAWL_CREDENTIALS = (
-    HOME / "Library" / "Application Support" / "firecrawl-cli" / "credentials.json"
-)
 
 MODEL = "claude-sonnet-5-5"
 CLAUDE_TIMEOUT_SECONDS = 45 * 60
@@ -57,7 +54,6 @@ MESSAGE_FILE = "scratch/commit-message.txt"
 # Hosts that sandboxed shell commands may reach. WebSearch and WebFetch are
 # separate tools and are not limited by this list.
 ALLOWED_DOMAINS = (
-    "api.firecrawl.dev",
     "api.fxtwitter.com",
     "api.github.com",
     "claude.com",
@@ -159,7 +155,8 @@ def sandbox_settings(workspace: Path, tmp: Path) -> dict:
             "allowUnsandboxedCommands": False,
             "filesystem": {
                 "denyRead": ["/Users", "/Volumes", "/private/tmp", "/private/var/folders"],
-                "allowRead": [str(workspace), str(tmp), str(FIRECRAWL_CREDENTIALS)],
+                # No credentials here: the AI reads untrusted pages and can fetch any URL.
+                "allowRead": [str(workspace), str(tmp)],
                 # The default writable set includes the temp folder shared with
                 # other Claude sessions, whose scripts run unsandboxed.
                 "denyWrite": ["/private/tmp", "/private/var/folders"],
@@ -175,12 +172,7 @@ def run_claude(workspace: Path, claude: str, prompt: str = PROMPT) -> str:
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True, mode=0o700)
     env = base_env()
-    env.update(
-        CLAUDE_CODE_TMPDIR=str(tmp),
-        TMPDIR=str(tmp),
-        FIRECRAWL_NO_TELEMETRY="1",
-        FIRECRAWL_NO_UPDATE_CHECK="1",
-    )
+    env.update(CLAUDE_CODE_TMPDIR=str(tmp), TMPDIR=str(tmp))
     if "ANTHROPIC_API_KEY" in os.environ:
         env["ANTHROPIC_API_KEY"] = os.environ["ANTHROPIC_API_KEY"]
     command = [

@@ -116,6 +116,14 @@ class EnvironmentTest(unittest.TestCase):
         self.assertNotIn("ANTHROPIC_API_KEY", env)
 
 
+class SandboxSettingsTest(unittest.TestCase):
+    def test_should_let_the_ai_read_only_its_workspace_and_temp_folder(self):
+        workspace, tmp = Path("/w"), Path("/t")
+        files = run.sandbox_settings(workspace, tmp)["sandbox"]["filesystem"]
+        self.assertEqual(files["allowRead"], ["/w", "/t"])
+        self.assertIn("/Users", files["denyRead"])
+
+
 FAKE_CLAUDE = """#!/usr/bin/env python3
 import json, pathlib, subprocess
 BODY

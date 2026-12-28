@@ -16,6 +16,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HOME = Path.home()
@@ -31,7 +32,6 @@ RUNNER_PATHS = (
     "site/scripts/validate-log.mjs",
 )
 REVISION_FILE = "REVISION"
-KEEP_RELEASES = 2
 
 
 class UpdateError(Exception):
@@ -40,7 +40,7 @@ class UpdateError(Exception):
 
 def git(*args: str) -> bytes:
     return subprocess.run(
-        ["git", *args], cwd=REPO, check=True, capture_output=True, timeout=180
+        ["git", "-c", "core.hooksPath=/dev/null", *args], cwd=REPO, check=True, capture_output=True, timeout=180
     ).stdout
 
 
@@ -78,8 +78,8 @@ def export(target: str, release: Path) -> None:
 def install(target: str, runner: Path) -> Path:
     releases = runner / "releases"
     releases.mkdir(parents=True, exist_ok=True, mode=0o700)
-    release = releases / target
-    shutil.rmtree(release, ignore_errors=True)
+    # Always a fresh folder: a failed install must not touch the one in use.
+    release = Path(tempfile.mkdtemp(prefix=f"{target[:12]}-", dir=releases))
     try:
         export(target, release)
         secrets = REPO / "op.env"
@@ -95,16 +95,16 @@ def install(target: str, runner: Path) -> Path:
         raise
     link = runner / "current.new"
     link.unlink(missing_ok=True)
-    link.symlink_to(Path("releases") / target)
+    link.symlink_to(Path("releases") / release.name)
     link.replace(runner / "current")
     return release
 
 
-def prune(runner: Path, keep: set[str]) -> None:
-    others = [p for p in (runner / "releases").iterdir() if p.name not in keep]
-    others.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-    for path in others[max(0, KEEP_RELEASES - len(keep)):]:
-        shutil.rmtree(path)
+def prune(runner: Path, keep: set[Path]) -> None:
+    """Keep the new release and the one it replaced, for going back."""
+    for path in (runner / "releases").iterdir():
+        if path not in keep:
+            shutil.rmtree(path)
 
 
 def approved(target: str, approve: str | None) -> bool:
@@ -118,6 +118,10 @@ def approved(target: str, approve: str | None) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--approve", metavar="COMMIT", help="full id of the commit you reviewed")
+    parser.add_argument(
+        "--reinstall", action="store_true",
+        help="install even if no code changed, e.g. after editing op.env",
+    )
     parser.add_argument("--remote", default=REMOTE)
     parser.add_argument("--runner", type=Path, default=RUNNER)
     args = parser.parse_args()
@@ -125,15 +129,18 @@ def main() -> int:
         git("fetch", "--quiet", args.remote, "+refs/heads/main:refs/remotes/origin/main")
         target = git("rev-parse", "refs/remotes/origin/main").decode().strip()
         installed = installed_revision(args.runner)
-        if installed and not git("diff", "--name-only", installed, target, "--", *RUNNER_PATHS):
+        changed = installed is None or git(
+            "diff", "--name-only", installed, target, "--", *RUNNER_PATHS
+        )
+        if not changed and not args.reinstall:
             print(f"Already current: no runner code changed since {installed[:12]}.")
             return 0
         show_changes(installed, target)
         if not approved(target, args.approve):
             print(f"Not installed. Reviewed it? Pass --approve {target}")
             return 1
-        install(target, args.runner)
-        prune(args.runner, {target, installed} - {None})
+        previous = (args.runner / "current").resolve()
+        prune(args.runner, {install(target, args.runner).resolve(), previous})
     except (UpdateError, OSError, subprocess.SubprocessError) as error:
         detail = (getattr(error, "stderr", None) or b"").decode(errors="replace")
         print(f"Not installed: {error} {detail}".strip(), file=sys.stderr)

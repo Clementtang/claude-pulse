@@ -41,10 +41,10 @@ python3 ~/.local/share/claude-pulse/current/scripts/update_runner.py
 ```
 
 The curate log prints a line while `main` has runner code that is not installed yet.
-To go back, point `current` at the other folder in `releases/`:
+After editing `op.env`, run it with `--reinstall`. To go back, point `current` at the other folder in `releases/`:
 
 ```bash
-ln -sfn releases/<commit> ~/.local/share/claude-pulse/current
+ln -sfn releases/<folder> ~/.local/share/claude-pulse/current
 ```
 
 ## Check status

@@ -118,8 +118,24 @@ class UpdateRunnerTest(unittest.TestCase):
             code, output = self.update("--approve", commits[-1])
             self.assertEqual(code, 0, output)
         self.assertEqual(self.installed(), "v3\n")
-        names = {path.name for path in (self.runner / "releases").iterdir()}
-        self.assertEqual(names, set(commits[1:]))
+        releases = (self.runner / "releases").iterdir()
+        revisions = {(path / "REVISION").read_text().strip() for path in releases}
+        self.assertEqual(revisions, set(commits[1:]))
+
+    def test_should_pick_up_edited_op_env_when_reinstalling(self):
+        self.update("--approve", self.first)
+        (self.repo / "op.env").write_text("X=2")
+        code, output = self.update("--reinstall", "--approve", self.first)
+        self.assertEqual(code, 0, output)
+        self.assertEqual((self.current / "op.env").read_text(), "X=2")
+
+    def test_should_keep_installed_version_when_reinstall_fails(self):
+        self.update("--approve", self.first)
+        (self.repo / "op.env").unlink()
+        code, _ = self.update("--reinstall", "--approve", self.first)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.installed(), "v1\n")
+        self.assertEqual(len(list((self.runner / "releases").iterdir())), 1)
 
 
 if __name__ == "__main__":

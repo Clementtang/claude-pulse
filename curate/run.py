@@ -108,7 +108,7 @@ def base_env() -> dict[str, str]:
 
 def git(*args: str, cwd: Path, check: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(
-        ["git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", *args],
+        ["git", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", *args],
         cwd=cwd,
         env=base_env(),
         check=check,
@@ -457,6 +457,8 @@ def main() -> int:
     parser.add_argument("--claude", default=str(HOME / ".local" / "bin" / "claude"))
     args = parser.parse_args()
     try:
+        if REPO == CODE and (CODE / "REVISION").exists():
+            raise PublishError("installed copy needs CLAUDE_PULSE_REPO")
         curate(args)
     except (PublishError, OSError, ValueError, subprocess.SubprocessError) as error:
         detail = getattr(error, "stderr", None) or ""

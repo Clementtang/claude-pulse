@@ -43,6 +43,7 @@ cd fetcher && uv run python -m src.main
 | --- | --- |
 | [`CHANGELOG.md`](CHANGELOG.md) | 近期變更（Keep a Changelog 風格） |
 | [`docs/history.md`](docs/history.md) | 架構現況與沿革 |
+| [`docs/threat-model.md`](docs/threat-model.md) | 威脅模型；改動 curate、fetcher、排程、部署或頁面輸出前先讀 |
 | [`docs/architecture.md`](docs/architecture.md) | 2026-04 架構重構研究稿（歷史 snapshot） |
 | [`docs/improvement-proposals-2026-07.md`](docs/improvement-proposals-2026-07.md) | 2026-07 改善提案；P1–P8 已出貨，SEO 已收線 |
 | [`docs/plans/`](docs/plans/) | 時間點 snapshot 計畫 |

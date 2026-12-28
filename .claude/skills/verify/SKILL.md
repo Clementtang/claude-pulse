@@ -18,6 +18,8 @@ description: 端到端確認 Claude Pulse 的程式改動真的可用：測試�
 
 在 `~/claude-pulse` 以外的 worktree 改程式。那個資料夾是排程實際執行的位置，切換分支或留下改到一半的檔案會讓排程停擺。
 
+改動 `curate/`、`fetcher/`、排程、部署或頁面輸出時，先對照 `docs/threat-model.md` 的「不能破壞的規則」。
+
 ## 1. 網站檢查
 
 Node 要 22.12 以上：

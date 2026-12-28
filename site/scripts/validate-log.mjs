@@ -15,21 +15,28 @@
 // for every log row across en/ja/ko/zh-CN.
 
 import { readFileSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-const DEFAULT_LOG = join(__dirname, "..", "..", "claude_pulse_log.md");
-// Optional path argument so the rules can be exercised against a fixture.
-const logPath = process.argv[2] ?? DEFAULT_LOG;
+// `--root <dir>` checks another checkout with this copy of the rules; the
+// scheduled runner uses it so that it never executes code fetched from main.
+// Otherwise an optional log path exercises the rules against a fixture.
+const args = process.argv.slice(2);
+const hasRoot = args[0] === "--root";
+if (hasRoot && !args[1]) throw new Error("--root needs a directory");
+const ROOT = hasRoot ? resolve(args[1]) : join(__dirname, "..", "..");
+
+const DEFAULT_LOG = join(ROOT, "claude_pulse_log.md");
+const logPath = hasRoot ? DEFAULT_LOG : (args[0] ?? DEFAULT_LOG);
 const isDefaultLog = logPath === DEFAULT_LOG;
 
 const INDEXNOW_KEY =
   "7b03814ccb73a5474c5696381bb622a0520c8b2fd76fece8b1c165593409e614";
 const INDEXNOW_KEY_PATH = join(
-  __dirname,
-  "..",
+  ROOT,
+  "site",
   "public",
   `${INDEXNOW_KEY}.txt`,
 );
@@ -153,7 +160,7 @@ function validateIndexNowKey(errors) {
 function validateI18nCoverage(rows, errors) {
   const dicts = {};
   for (const { code, file } of SUMMARY_LOCALES) {
-    const path = join(__dirname, "..", "src", "i18n", file);
+    const path = join(ROOT, "site", "src", "i18n", file);
     try {
       dicts[code] = JSON.parse(readFileSync(path, "utf-8"));
     } catch (err) {

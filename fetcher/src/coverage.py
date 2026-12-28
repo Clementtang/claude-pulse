@@ -24,11 +24,11 @@ from typing import Optional
 
 from src.dedup import normalize_url
 from src.models import Article
+from src.paths import DATA_DIR, REPO_ROOT
 
-_ROOT = Path(__file__).resolve().parent.parent.parent
-LOG_PATH = _ROOT / "claude_pulse_log.md"
-CANDIDATES_PATH = _ROOT / "data" / "candidates.json"
-REPORT_PATH = _ROOT / "data" / "coverage_report.md"
+LOG_PATH = REPO_ROOT / "claude_pulse_log.md"
+CANDIDATES_PATH = DATA_DIR / "candidates.json"
+REPORT_PATH = DATA_DIR / "coverage_report.md"
 
 REFRESH_INTERVAL = timedelta(days=7)
 # Alert only on recent misses: older ones are usually deliberate editorial

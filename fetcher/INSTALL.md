@@ -11,6 +11,16 @@ notification if any collector's `last_checked` in `state.json` is older than
 
 ## Install
 
+The jobs run a reviewed copy of the code in `~/.local/share/claude-pulse/current`,
+not the checkout. Data stays in `~/claude-pulse/data`. Create the copy first; the
+script shows what it will install and asks:
+
+```bash
+python3 ~/claude-pulse/scripts/update_runner.py
+```
+
+Then register the jobs:
+
 ```bash
 cp ~/claude-pulse/fetcher/com.clementtang.claude-pulse-fetcher.plist \
    ~/claude-pulse/fetcher/com.clementtang.claude-pulse-fetcher-watchdog.plist \
@@ -20,6 +30,21 @@ launchctl bootstrap gui/$(id -u) \
   ~/Library/LaunchAgents/com.clementtang.claude-pulse-fetcher.plist
 launchctl bootstrap gui/$(id -u) \
   ~/Library/LaunchAgents/com.clementtang.claude-pulse-fetcher-watchdog.plist
+```
+
+## Update the code
+
+Merging to `main` does not change what the jobs run. Review and install with:
+
+```bash
+python3 ~/.local/share/claude-pulse/current/scripts/update_runner.py
+```
+
+The curate log prints a line while `main` has runner code that is not installed yet.
+After editing `op.env`, run it with `--reinstall`. To go back, point `current` at the other folder in `releases/`:
+
+```bash
+ln -sfn releases/<folder> ~/.local/share/claude-pulse/current
 ```
 
 ## Check status

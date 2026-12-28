@@ -24,11 +24,12 @@ import logging
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+
+from src.paths import DATA_DIR
 
 logger = logging.getLogger(__name__)
 
-STATE_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "state.json"
+STATE_PATH = DATA_DIR / "state.json"
 # Fetcher runs every 4 hours; allow 1 hour buffer before alerting.
 STALE_THRESHOLD = timedelta(hours=5)
 
